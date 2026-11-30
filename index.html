@@ -18579,7 +18579,7 @@ TG.autoAi=(()=>{try{return localStorage.getItem("erTgAutoAi")!=="0"}catch(e){ret
    if(!QAI.busy&&!QAI.B){qvStatus("<b>Claude could not write this note</b> ("+($("qaiStat")?$("qaiStat").textContent:"")+"). The draft was saved and sent; press <b>Rewrite now</b> to try again.");qnAdd(qnText(qnLast.B),qnHTML(qnLast.B,false),"quick");return}
    if(n>240){qvStatus("<b>Claude did not finish in 60 seconds;</b> the draft note was saved and sent.");qnAdd(qnText(qnLast.B),qnHTML(qnLast.B,false),"quick");return}setTimeout(tick,250)};setTimeout(tick,600)}}
 /* p198 — a visible version number and a Telegram status line, so what happened can be seen on the page */
-const ER_VERSION="v310";
+const ER_VERSION="v311";
 document.head.insertAdjacentHTML("beforeend",`<style>#erVer{position:fixed;right:8px;bottom:6px;font:600 .7rem var(--body);color:#999;z-index:5;pointer-events:none}#tgLast{font-size:.8rem;margin:4px 0;color:var(--muted,#666)}#tgLast.ok{color:#2e7d32}#tgLast.bad{color:#c62828}</style>`);
 document.body.insertAdjacentHTML("beforeend",`<div id="erVer">ER Doctor Note ${ER_VERSION}</div>`);
 {const row=$("tgNote")&&$("tgNote").parentElement;if(row)row.insertAdjacentHTML("afterend",`<div id="tgLast">Telegram: nothing sent yet in this session.</div>`)}
@@ -23487,5 +23487,13 @@ function r35Apply(B,raw){try{if(!B||!B.L||B.addendum||B.ff)return B;raw=(typeof 
   if(idx!==undefined){L[idx][0]=txt(L[idx])+` ⚠ You dictated "no ${p}" — check: this sentence says it is present.`;B.audit.push({m:`You dictated "no ${p}" but the history states it as present — check that sentence.`})}})}catch(e){console.warn("p339",e)}return B}
 {const _a=auditApply;auditApply=function(B,raw){const R=_a(B,raw);try{r35Apply(R,raw)}catch(e){}return R}}
 try{const _p=qaiPrompt;qaiPrompt=function(raw,opt,draft){return _p.apply(this,arguments).replace("RULES\n",'RULES\n1b. In a run of denials ("no sore throat no body pain and weakness started 7 days ago") every item after "no" is DENIED; the duration belongs to the presenting symptoms, not to the denied ones. Never write a denied symptom as present. A vaccine the patient has NOT taken ("has not taken the seasonal flu vaccine") is written.\n')}}catch(e){}
+/* p340 — every ⚠ sentence is orange (doctor, 30 Nov 2026: "for any ⚠ mark make the sentence in a different color, make it in orange so I can easily distinguish it"). In the quick note, the regular note and what is copied to Epic, the text from a ⚠ to the end of its line is shown in orange (#e65100, semi-bold, on a pale orange background); a line that begins with ⚠ is orange as a whole. The words before a ⚠ keep their own colour (a red symptom stays red). Malingering stays bold dark orange with no background (p327). */
+{const ST='color:#e65100;font-weight:600;background:#fff3e0';
+ const wrap=h=>{try{const s=String(h);return s.replace(/>([^<>]*⚠[^<>]*)</g,(m,t,off)=>{if(/erWarn[^>]*$/.test(s.slice(Math.max(0,off-90),off+1)))return m;const i=t.indexOf("⚠");return ">"+t.slice(0,i)+`<span class="erWarn" style="${ST}">`+t.slice(i)+"</span><"})}catch(e){return h}};
+ if(typeof qnHTML==="function"){const _h=qnHTML;qnHTML=function(){return wrap(_h.apply(this,arguments))}}
+ try{if(typeof noteHTML==="function"){const _n=noteHTML;noteHTML=function(){return wrap(_n.apply(this,arguments))}}}catch(e){}
+ const fixDom=()=>{try{document.querySelectorAll("#out,#noteOut,.note,#qnOut").forEach(root=>{const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);const hit=[];let n;while((n=w.nextNode())){if(n.nodeValue.indexOf("⚠")>=0&&!(n.parentElement&&n.parentElement.closest(".erWarn")))hit.push(n)}hit.forEach(n=>{const i=n.nodeValue.indexOf("⚠");const tail=n.splitText(i);const sp=document.createElement("span");sp.className="erWarn";sp.setAttribute("style",ST);tail.parentNode.insertBefore(sp,tail);sp.appendChild(tail)})})}catch(e){}};
+ if(typeof renderOut==="function"){const _r=renderOut;renderOut=function(){const r=_r.apply(this,arguments);fixDom();return r}}
+ try{if(typeof qnShow==="function"){const _s=qnShow;qnShow=function(){const r=_s.apply(this,arguments);try{setTimeout(fixDom,0)}catch(e){}return r}}}catch(e){}}
 example();drawSymChips();drawSymRows();syncPro();patientUI();drawCC();renderCards();renderOut();
 </script>
