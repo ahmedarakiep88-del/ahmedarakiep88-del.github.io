@@ -18579,7 +18579,7 @@ TG.autoAi=(()=>{try{return localStorage.getItem("erTgAutoAi")!=="0"}catch(e){ret
    if(!QAI.busy&&!QAI.B){qvStatus("<b>Claude could not write this note</b> ("+($("qaiStat")?$("qaiStat").textContent:"")+"). The draft was saved and sent; press <b>Rewrite now</b> to try again.");qnAdd(qnText(qnLast.B),qnHTML(qnLast.B,false),"quick");return}
    if(n>240){qvStatus("<b>Claude did not finish in 60 seconds;</b> the draft note was saved and sent.");qnAdd(qnText(qnLast.B),qnHTML(qnLast.B,false),"quick");return}setTimeout(tick,250)};setTimeout(tick,600)}}
 /* p198 — a visible version number and a Telegram status line, so what happened can be seen on the page */
-const ER_VERSION="v312";
+const ER_VERSION="v313";
 document.head.insertAdjacentHTML("beforeend",`<style>#erVer{position:fixed;right:8px;bottom:6px;font:600 .7rem var(--body);color:#999;z-index:5;pointer-events:none}#tgLast{font-size:.8rem;margin:4px 0;color:var(--muted,#666)}#tgLast.ok{color:#2e7d32}#tgLast.bad{color:#c62828}</style>`);
 document.body.insertAdjacentHTML("beforeend",`<div id="erVer">ER Doctor Note ${ER_VERSION}</div>`);
 {const row=$("tgNote")&&$("tgNote").parentElement;if(row)row.insertAdjacentHTML("afterend",`<div id="tgLast">Telegram: nothing sent yet in this session.</div>`)}
@@ -23500,5 +23500,12 @@ function erWarnRange(t){/* returns [start,end) of the part of t to colour, or nu
  try{if(typeof qnDrawBoard==="function"){const _b=qnDrawBoard;qnDrawBoard=function(){const r=_b.apply(this,arguments);try{fixDom();setTimeout(fixDom,50)}catch(e){}return r}}}catch(e){}
  /* Board "Copy (with colors)" of a note saved before this version: colour the stored HTML when it is used */
  try{if(typeof qnLoad==="function"){const _l=qnLoad;qnLoad=function(){const a=_l.apply(this,arguments);try{(a||[]).forEach(x=>{if(x&&typeof x.html==="string"&&x.html.indexOf("⚠")>=0&&x.html.indexOf('class="erWarn"')<0)x.html=wrap(x.html)})}catch(e){}return a}}}catch(e){}}
+/* p341 — a new note no longer waits behind old notes in the sync queue (doctor's phone, 30 Nov 2026: "86 waiting to send", a note written at 15:23 still "this device only" and not on the PC).
+ Cause: the sync compares the Board with the store files of the last 14 days only; every note older than 14 days looked "not in the store" and was queued to be sent again at every sync (30 at a time, every 30 seconds), so the queue never emptied and the new note waited behind them.
+ Fix: the full list of store files is remembered at each sync; notes that are already in the store are taken out of the queue, and the newest notes are sent first. Nothing is deleted from the Board or the store. */
+try{if(typeof syTree==="function"&&typeof syNow==="function"&&typeof GHB!=="undefined"){
+ const _t=syTree;syTree=async function(){const tree=await _t.apply(this,arguments);try{SY.allPaths=new Set((tree||[]).filter(e=>e.type==="blob").map(e=>e.path))}catch(e){}return tree};
+ window.syTrim=function(){try{if(!SY.allPaths||!SY.allPaths.size||!Array.isArray(GHB.q))return 0;const cut=new Date(Date.now()-(SY.days||14)*864e5).toISOString().slice(0,10);const n0=GHB.q.length;GHB.q=GHB.q.filter(e=>{const m=String(e.p||"").match(/^notes\/(\d{4}-\d{2}-\d{2})\//);return !(m&&m[1]<cut&&SY.allPaths.has(e.p))});GHB.q.sort((a,b)=>String(b.p).localeCompare(String(a.p)));if(GHB.q.length!==n0||n0>1)ghQStore();return n0-GHB.q.length}catch(e){return 0}};
+ const _s=syNow;syNow=async function(){const r=await _s.apply(this,arguments);try{const cut=syTrim();if(cut){try{if(typeof syBar==="function")syBar()}catch(e){}}}catch(e){}return r}}}catch(e){console.warn("p341",e&&e.message)}
 example();drawSymChips();drawSymRows();syncPro();patientUI();drawCC();renderCards();renderOut();
 </script>
