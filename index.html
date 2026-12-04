@@ -18579,7 +18579,7 @@ TG.autoAi=(()=>{try{return localStorage.getItem("erTgAutoAi")!=="0"}catch(e){ret
    if(!QAI.busy&&!QAI.B){qvStatus("<b>Claude could not write this note</b> ("+($("qaiStat")?$("qaiStat").textContent:"")+"). The draft was saved and sent; press <b>Rewrite now</b> to try again.");qnAdd(qnText(qnLast.B),qnHTML(qnLast.B,false),"quick");return}
    if(n>240){qvStatus("<b>Claude did not finish in 60 seconds;</b> the draft note was saved and sent.");qnAdd(qnText(qnLast.B),qnHTML(qnLast.B,false),"quick");return}setTimeout(tick,250)};setTimeout(tick,600)}}
 /* p198 — a visible version number and a Telegram status line, so what happened can be seen on the page */
-const ER_VERSION="v322";
+const ER_VERSION="v323";
 document.head.insertAdjacentHTML("beforeend",`<style>#erVer{position:fixed;right:8px;bottom:6px;font:600 .7rem var(--body);color:#999;z-index:5;pointer-events:none}#tgLast{font-size:.8rem;margin:4px 0;color:var(--muted,#666)}#tgLast.ok{color:#2e7d32}#tgLast.bad{color:#c62828}</style>`);
 document.body.insertAdjacentHTML("beforeend",`<div id="erVer">ER Doctor Note ${ER_VERSION}</div>`);
 {const row=$("tgNote")&&$("tgNote").parentElement;if(row)row.insertAdjacentHTML("afterend",`<div id="tgLast">Telegram: nothing sent yet in this session.</div>`)}
@@ -23858,5 +23858,56 @@ function igelFix(B,raw){try{if(!B||!B.L)return B;raw=(typeof mcOrig==="function"
 {const _a=auditApply;auditApply=function(B,raw){const R=_a(B,raw);try{igelFix(R,raw)}catch(e){}return R}}
 try{const _q=qdcPrompt;qdcPrompt=function(raw){return _q.apply(this,arguments)+'\n"Igel" / "I gel" / "I-jel" for an eye complaint = "eye gel" (lubricant eye gel) — never a product name to confirm.'}}catch(e){}
 try{const _p=qaiPrompt;qaiPrompt=function(raw,opt,draft){return _p.apply(this,arguments).replace("RULES\n",'RULES\n1h. In an eye presentation "Igel" / "I gel" is the mis-heard words "eye gel": write "eye gel" and do not flag it as a product to confirm.\n')}}catch(e){}
+/* p350 — NECK PAIN: name the muscle (doctor, 4 Dec 2026: he sent the six neck muscles with the site of pain, action and test — "include this in the diagnosis so when I say the pain is more with a specific position or in a side you can choose which muscle"). When the dictation is neck pain and gives the SITE of the pain and / or the MOVEMENT that brings it on, the ASSESSMENT gets one line naming the muscle most likely involved, with only the clues he dictated as the reason (no test is written that he did not say). Two muscles are named when the clues fit both. Nothing is written when there is no clue, or when the picture is not muscular (fever with neck stiffness, arm weakness / numbness, fracture).
+   1 Sternocleidomastoid — anterolateral neck; turns the face to the OPPOSITE side; both together flex the neck; test: rotate the head against resistance.
+   2 Upper trapezius — posterior neck extending to the shoulder; shoulder elevation, neck extension; test: shrug against resistance.
+   3 Levator scapulae — posterolateral neck, near the upper medial scapula; lifts the scapula, same-side rotation; test: look down toward the opposite armpit.
+   4 Splenius capitis / cervicis — posterior neck, sometimes to the occiput; extension and same-side rotation; test: extension + rotation against resistance.
+   5 Suboccipital — base of the skull, upper posterior neck, cervicogenic headache; fine upper cervical movement; test: palpation under the occiput.
+   6 Scalenes — lateral neck, sometimes toward the shoulder; lateral flexion, help inspiration; test: resisted same-side lateral flexion. */
+const NECK_MS={scm:"sternocleidomastoid",trap:"upper trapezius",lev:"levator scapulae",spl:"splenius capitis / cervicis",sub:"suboccipital muscles",sca:"scalene muscles"};
+function neckMuscle(raw){const t=" "+String(raw||"").toLowerCase().replace(/\s+/g," ")+" ";
+ if(!/\bneck\b|\bcervical\b|\bocciput|\boccipital\b|base of (?:the )?skull|\btorticollis\b|wry ?neck/.test(t))return null;
+ if(!/\bpain|\bache|\bsore|\bstiff|\bspasm|\btender|\btight|\bstrain|\btorticollis|wry ?neck/.test(t))return null;
+ if(/\bfever\b[^.]{0,80}neck stiff|neck stiff[^.]{0,80}\bfever\b|mening|\bfracture|\bweakness\b|\bnumb|\bparesthesi|\btingling|\bradicul|\bmyelopath|\bdissection\b/.test(t)&&!/\bno (?:weakness|numb\w*|tingling|fever|fracture)/.test(t))return null;
+ const S={scm:0,trap:0,lev:0,spl:0,sub:0,sca:0},W={scm:[],trap:[],lev:[],spl:[],sub:[],sca:[]};const add=(k,n,w)=>{S[k]+=n;if(w&&W[k].indexOf(w)<0)W[k].push(w)};
+ /* side of the pain */
+ let side="";const ms=t.match(/\b(right|left)(?:[- ]sided?)?(?: side of (?:the )?| (?:antero|postero)?lateral | (?:anterior|posterior|lateral) | )?neck\b/)||t.match(/neck[^.]{0,25}\b(?:on|in|at|over) the (right|left)\b/)||t.match(/\b(right|left)[- ]sided? (?:neck|cervical)/);if(ms)side=ms[1];
+ /* SITE */
+ if(/antero-?lateral|\banterior (?:aspect of the |part of the |side of the )?neck|front of (?:the |his |her )?neck|side of (?:the )?neck[^.]{0,20}(?:front|anterior)/.test(t))add("scm",2,"pain in the anterolateral neck");
+ if(/postero-?lateral/.test(t))add("lev",2,"pain in the posterolateral neck");
+ if(/(?:medial|superior|upper|inner)[^.]{0,25}(?:scapula|shoulder ?blade)|(?:scapula|shoulder ?blade)[^.]{0,20}(?:medial|superior|upper|inner)|angle of (?:the )?scapula/.test(t))add("lev",3,"pain near the upper medial scapula");
+ if(/(?:base of (?:the |his |her )?skull|\bocciput|sub-?occipital|occipital (?:region|area)|below the occiput|under the occiput|back of (?:the |his |her )?head)/.test(t)){add("sub",3,"pain at the base of the skull");add("spl",1,"")}
+ if(/\bheadache/.test(t)&&!/\bno headache|denie[sd][^.]{0,30}headache|without headache/.test(t))add("sub",1,"associated headache");
+ if(/(?:posterior neck|back of (?:the |his |her )?neck|nape)[^.]{0,60}(?:shoulder)|(?:radiat\w*|extend\w*|going|goes|spread\w*)[^.]{0,25}(?:to|toward|towards|into) (?:the |his |her )?(?:right |left )?(?:top of the )?shoulder|top of (?:the |his |her )?shoulder/.test(t))add("trap",3,"pain in the posterior neck extending to the shoulder");
+ else if(/posterior (?:aspect of the |part of the |side of the )?neck|back of (?:the |his |her )?neck|\bnape\b/.test(t)){add("trap",1,"pain in the posterior neck");add("spl",1,"pain in the posterior neck")}
+ if(/(?:radiat\w*|extend\w*|going|goes|spread\w*)[^.]{0,25}(?:to|toward|towards|into) (?:the )?(?:occiput|back of the head|base of the skull)/.test(t))add("spl",2,"pain extending to the occiput");
+ if(/\blateral (?:aspect of the |part of the |side of the )?neck|side of (?:the |his |her )?neck/.test(t)&&!/antero-?lateral|postero-?lateral/.test(t))add("sca",2,"pain in the lateral neck");
+ /* MOVEMENT */
+ if(/shrug|elevat\w* (?:the |his |her )?shoulder|lifting (?:the |his |her )?shoulder|raising (?:the |his |her )?shoulder/.test(t))add("trap",3,"worse on shrugging the shoulder");
+ if(/(?:looking|look|looks) down[^.]{0,40}(?:armpit|axilla)|(?:armpit|axilla)/.test(t))add("lev",3,"worse on looking down toward the opposite armpit");
+ if(/lateral flexion|side[- ]?bending|(?:tilt\w*|bend\w*|lean\w*) (?:the |his |her )?(?:head|neck)?[^.]{0,20}(?:to|toward|towards) (?:the |one )?(?:right|left|same|either|affected)? ?(?:side|shoulder)|ear to (?:the )?shoulder/.test(t))add("sca",3,"worse on bending the neck to the side");
+ if(/deep (?:breath|inspiration)|breathing in|on inspiration/.test(t))add("sca",2,"worse on deep inspiration");
+ if(/(?:fine|small|nodding) movements?|\bnodding\b|upper cervical/.test(t))add("sub",2,"worse with nodding / upper cervical movement");
+ const ext=/\bextension\b|\bextend\w*\b[^.]{0,15}(?:neck|head)|looking up|look up|looks up|tilting (?:the |his |her )?head back|bending (?:the |his |her )?(?:head|neck) back/.test(t)&&!/extend\w*[^.]{0,25}(?:to|toward|towards|into) (?:the |his |her )?(?:right |left )?(?:shoulder|occiput)/.test(t);
+ const t2=t.replace(/lateral flexion/g," ");const flex=/\bflexion\b(?! and extension)|looking down|chin to (?:the )?chest|bending (?:the |his |her )?(?:head|neck) forward/.test(t2)&&!/armpit|axilla/.test(t);
+ /* rotation: direction against the side of the pain */
+ let rot="";const mr=t.match(/(?:rotat\w*|turn\w*|twist\w*|look\w*)(?: (?:of|the|his|her|head|face|neck))*[^.]{0,20}?\b(?:to|toward|towards) (?:the )?(right|left|opposite|other|contralateral|same|affected|ipsilateral|painful)\b/);
+ if(mr&&!/armpit|axilla/.test(t)){const d=mr[1];if(/opposite|other|contralateral/.test(d))rot="opp";else if(/same|affected|ipsilateral|painful/.test(d))rot="same";else if(side)rot=(d===side)?"same":"opp"}
+ if(rot==="opp")add("scm",3,"worse on turning the face to the opposite side");
+ if(rot==="same"){add("lev",2,"worse on turning the head to the same side");add("spl",2,"worse on turning the head to the same side")}
+ if(ext){add("spl",2,"worse on neck extension");add("trap",1,"worse on neck extension")}
+ if(flex)add("scm",2,"worse on neck flexion");
+ if(ext&&rot==="same")add("spl",1,"");
+ const ks=Object.keys(S).sort((a,b)=>S[b]-S[a]);const top=S[ks[0]];if(top<2)return null;
+ const pick=ks.filter(k=>S[k]===top).slice(0,2);const why=[];pick.forEach(k=>W[k].forEach(w=>{if(w&&why.indexOf(w)<0)why.push(w)}));
+ return {keys:pick,side,name:pick.map(k=>NECK_MS[k]).join(" or "),why,score:S}}
+function r41Apply(B,raw){try{if(!B||!B.L||B.addendum||B.ff)return B;raw=(typeof mcOrig==="function")?mcOrig(String(raw||"")):String(raw||"");const R=neckMuscle(raw);if(!R)return B;const L=B.L;const note=L.map(z=>String(z[0]||"")).join("\n");
+ if(/sternocleidomastoid|\bSCM\b|trapezius|levator scapulae|splenius|suboccipital|scalene/i.test(note))return B;
+ const line="Muscle most likely involved: "+(R.side?R.side+" ":"")+R.name+(R.why.length?" ("+R.why.join("; ")+")":"")+".";
+ const A=mcSec(L,"ASSESSMENT");if(A)L.splice(A.e,0,[line,""]);else mcIns(L,"ASSESSMENT",line,"");
+ B.audit=B.audit||[];B.audit.push({fix:true,m:"neck pain: muscle named from the site / movement you dictated ("+R.name+") — check it"})}catch(e){console.warn("p350",e)}return B}
+{const _a=auditApply;auditApply=function(B,raw){const R=_a(B,raw);try{r41Apply(R,raw)}catch(e){}return R}}
+try{const _p=qaiPrompt;qaiPrompt=function(raw,opt,draft){return _p.apply(this,arguments).replace("RULES\n",'RULES\n1i. Neck pain that is muscular: when the doctor dictates the SITE of the pain and / or the MOVEMENT or position that brings it on, add one line to the ASSESSMENT — "Muscle most likely involved: <side> <muscle> (<the clues he dictated>)." — chosen from: sternocleidomastoid (anterolateral neck; worse turning the face to the OPPOSITE side or on neck flexion); upper trapezius (posterior neck extending to the shoulder; worse on shoulder shrug or neck extension); levator scapulae (posterolateral neck near the upper medial scapula; worse turning to the SAME side or looking down toward the opposite armpit); splenius capitis / cervicis (posterior neck, sometimes to the occiput; worse on extension with same-side rotation); suboccipital muscles (base of the skull, upper posterior neck, cervicogenic headache); scalene muscles (lateral neck, sometimes toward the shoulder; worse on bending the neck to the same side or on deep inspiration). Name two muscles if the clues fit both. Use only clues he dictated — never write a resisted test as done unless he said it. No such line when there is no clue or when there is fever with neck stiffness, arm weakness or numbness, or a fracture.\n')}}catch(e){}
 example();drawSymChips();drawSymRows();syncPro();patientUI();drawCC();renderCards();renderOut();
 </script>
