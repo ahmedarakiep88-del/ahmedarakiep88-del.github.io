@@ -18579,7 +18579,7 @@ TG.autoAi=(()=>{try{return localStorage.getItem("erTgAutoAi")!=="0"}catch(e){ret
    if(!QAI.busy&&!QAI.B){qvStatus("<b>Claude could not write this note</b> ("+($("qaiStat")?$("qaiStat").textContent:"")+"). The draft was saved and sent; press <b>Rewrite now</b> to try again.");qnAdd(qnText(qnLast.B),qnHTML(qnLast.B,false),"quick");return}
    if(n>240){qvStatus("<b>Claude did not finish in 60 seconds;</b> the draft note was saved and sent.");qnAdd(qnText(qnLast.B),qnHTML(qnLast.B,false),"quick");return}setTimeout(tick,250)};setTimeout(tick,600)}}
 /* p198 — a visible version number and a Telegram status line, so what happened can be seen on the page */
-const ER_VERSION="v323";
+const ER_VERSION="v324";
 document.head.insertAdjacentHTML("beforeend",`<style>#erVer{position:fixed;right:8px;bottom:6px;font:600 .7rem var(--body);color:#999;z-index:5;pointer-events:none}#tgLast{font-size:.8rem;margin:4px 0;color:var(--muted,#666)}#tgLast.ok{color:#2e7d32}#tgLast.bad{color:#c62828}</style>`);
 document.body.insertAdjacentHTML("beforeend",`<div id="erVer">ER Doctor Note ${ER_VERSION}</div>`);
 {const row=$("tgNote")&&$("tgNote").parentElement;if(row)row.insertAdjacentHTML("afterend",`<div id="tgLast">Telegram: nothing sent yet in this session.</div>`)}
@@ -23864,13 +23864,13 @@ try{const _p=qaiPrompt;qaiPrompt=function(raw,opt,draft){return _p.apply(this,ar
    3 Levator scapulae — posterolateral neck, near the upper medial scapula; lifts the scapula, same-side rotation; test: look down toward the opposite armpit.
    4 Splenius capitis / cervicis — posterior neck, sometimes to the occiput; extension and same-side rotation; test: extension + rotation against resistance.
    5 Suboccipital — base of the skull, upper posterior neck, cervicogenic headache; fine upper cervical movement; test: palpation under the occiput.
-   6 Scalenes — lateral neck, sometimes toward the shoulder; lateral flexion, help inspiration; test: resisted same-side lateral flexion. */
+   6 Scalenes — lateral neck, sometimes toward the shoulder; lateral flexion, help inspiration; test: resisted same-side lateral flexion.    MOVEMENT TABLE (doctor, 4 Dec 2026, replaces the movement part above): flexion against resistance = SCM (bilaterally); extension = trapezius, splenius; rotation to the opposite side = SCM; rotation to the same side = splenius; lateral flexion = scalenes, SCM, upper trapezius; shoulder shrug = upper trapezius; looking down toward the opposite armpit = levator scapulae. The site of the pain breaks a tie. */
 const NECK_MS={scm:"sternocleidomastoid",trap:"upper trapezius",lev:"levator scapulae",spl:"splenius capitis / cervicis",sub:"suboccipital muscles",sca:"scalene muscles"};
 function neckMuscle(raw){const t=" "+String(raw||"").toLowerCase().replace(/\s+/g," ")+" ";
  if(!/\bneck\b|\bcervical\b|\bocciput|\boccipital\b|base of (?:the )?skull|\btorticollis\b|wry ?neck/.test(t))return null;
  if(!/\bpain|\bache|\bsore|\bstiff|\bspasm|\btender|\btight|\bstrain|\btorticollis|wry ?neck/.test(t))return null;
  if(/\bfever\b[^.]{0,80}neck stiff|neck stiff[^.]{0,80}\bfever\b|mening|\bfracture|\bweakness\b|\bnumb|\bparesthesi|\btingling|\bradicul|\bmyelopath|\bdissection\b/.test(t)&&!/\bno (?:weakness|numb\w*|tingling|fever|fracture)/.test(t))return null;
- const S={scm:0,trap:0,lev:0,spl:0,sub:0,sca:0},W={scm:[],trap:[],lev:[],spl:[],sub:[],sca:[]};const add=(k,n,w)=>{S[k]+=n;if(w&&W[k].indexOf(w)<0)W[k].push(w)};
+ const S={sca:0,scm:0,trap:0,lev:0,spl:0,sub:0},W={scm:[],trap:[],lev:[],spl:[],sub:[],sca:[]};const add=(k,n,w)=>{S[k]+=n;if(w&&W[k].indexOf(w)<0)W[k].push(w)};
  /* side of the pain */
  let side="";const ms=t.match(/\b(right|left)(?:[- ]sided?)?(?: side of (?:the )?| (?:antero|postero)?lateral | (?:anterior|posterior|lateral) | )?neck\b/)||t.match(/neck[^.]{0,25}\b(?:on|in|at|over) the (right|left)\b/)||t.match(/\b(right|left)[- ]sided? (?:neck|cervical)/);if(ms)side=ms[1];
  /* SITE */
@@ -23886,7 +23886,7 @@ function neckMuscle(raw){const t=" "+String(raw||"").toLowerCase().replace(/\s+/
  /* MOVEMENT */
  if(/shrug|elevat\w* (?:the |his |her )?shoulder|lifting (?:the |his |her )?shoulder|raising (?:the |his |her )?shoulder/.test(t))add("trap",3,"worse on shrugging the shoulder");
  if(/(?:looking|look|looks) down[^.]{0,40}(?:armpit|axilla)|(?:armpit|axilla)/.test(t))add("lev",3,"worse on looking down toward the opposite armpit");
- if(/lateral flexion|side[- ]?bending|(?:tilt\w*|bend\w*|lean\w*) (?:the |his |her )?(?:head|neck)?[^.]{0,20}(?:to|toward|towards) (?:the |one )?(?:right|left|same|either|affected)? ?(?:side|shoulder)|ear to (?:the )?shoulder/.test(t))add("sca",3,"worse on bending the neck to the side");
+ if(/lateral flexion|side[- ]?bending|(?:tilt\w*|bend\w*|lean\w*) (?:the |his |her )?(?:head|neck)?[^.]{0,20}(?:to|toward|towards) (?:the |one )?(?:right|left|same|either|affected)? ?(?:side|shoulder)|ear to (?:the )?shoulder/.test(t)){add("sca",2,"worse on bending the neck to the side");add("scm",2,"worse on bending the neck to the side");add("trap",2,"worse on bending the neck to the side")}
  if(/deep (?:breath|inspiration)|breathing in|on inspiration/.test(t))add("sca",2,"worse on deep inspiration");
  if(/(?:fine|small|nodding) movements?|\bnodding\b|upper cervical/.test(t))add("sub",2,"worse with nodding / upper cervical movement");
  const ext=/\bextension\b|\bextend\w*\b[^.]{0,15}(?:neck|head)|looking up|look up|looks up|tilting (?:the |his |her )?head back|bending (?:the |his |her )?(?:head|neck) back/.test(t)&&!/extend\w*[^.]{0,25}(?:to|toward|towards|into) (?:the |his |her )?(?:right |left )?(?:shoulder|occiput)/.test(t);
@@ -23895,19 +23895,44 @@ function neckMuscle(raw){const t=" "+String(raw||"").toLowerCase().replace(/\s+/
  let rot="";const mr=t.match(/(?:rotat\w*|turn\w*|twist\w*|look\w*)(?: (?:of|the|his|her|head|face|neck))*[^.]{0,20}?\b(?:to|toward|towards) (?:the )?(right|left|opposite|other|contralateral|same|affected|ipsilateral|painful)\b/);
  if(mr&&!/armpit|axilla/.test(t)){const d=mr[1];if(/opposite|other|contralateral/.test(d))rot="opp";else if(/same|affected|ipsilateral|painful/.test(d))rot="same";else if(side)rot=(d===side)?"same":"opp"}
  if(rot==="opp")add("scm",3,"worse on turning the face to the opposite side");
- if(rot==="same"){add("lev",2,"worse on turning the head to the same side");add("spl",2,"worse on turning the head to the same side")}
- if(ext){add("spl",2,"worse on neck extension");add("trap",1,"worse on neck extension")}
- if(flex)add("scm",2,"worse on neck flexion");
- if(ext&&rot==="same")add("spl",1,"");
+ if(rot==="same")add("spl",3,"worse on turning the head to the same side");
+ if(ext){add("spl",2,"worse on neck extension");add("trap",2,"worse on neck extension")}
+ if(flex)add("scm",3,"worse on neck flexion");
  const ks=Object.keys(S).sort((a,b)=>S[b]-S[a]);const top=S[ks[0]];if(top<2)return null;
- const pick=ks.filter(k=>S[k]===top).slice(0,2);const why=[];pick.forEach(k=>W[k].forEach(w=>{if(w&&why.indexOf(w)<0)why.push(w)}));
- return {keys:pick,side,name:pick.map(k=>NECK_MS[k]).join(" or "),why,score:S}}
-function r41Apply(B,raw){try{if(!B||!B.L||B.addendum||B.ff)return B;raw=(typeof mcOrig==="function")?mcOrig(String(raw||"")):String(raw||"");const R=neckMuscle(raw);if(!R)return B;const L=B.L;const note=L.map(z=>String(z[0]||"")).join("\n");
+ const pick=ks.filter(k=>S[k]===top).slice(0,3);const why=[];pick.forEach(k=>W[k].forEach(w=>{if(w&&why.indexOf(w)<0)why.push(w)}));
+ const nm=pick.map(k=>NECK_MS[k]+((k==="scm"&&flex&&!side)?" (bilaterally)":""));return {keys:pick,side,name:nm.length>2?nm.slice(0,-1).join(", ")+" or "+nm[nm.length-1]:nm.join(" or "),why,score:S}}
+function r41Apply(B,raw){try{if(!B||!B.L||B.addendum)return B;raw=(typeof mcOrig==="function")?mcOrig(String(raw||"")):String(raw||"");
+ if(B.ff){/* REGULAR NOTE: read the HISTORY and EXAMINATION as written by the form; a sentence that says "No …" is not a clue */if(!(typeof S!=="undefined"&&S.sel&&S.sel.indexOf("neck")>=0))return B;const H=mcSec(B.L,"HISTORY"),E=mcSec(B.L,"EXAMINATION");let tx=[];[H,E].forEach(Z=>{if(Z)for(let i=Z.s+1;i<Z.e;i++)tx.push(String(B.L[i][0]||"").replace(/^\s*(?:History|Examination|On examination|C\/O)\s*:\s*/i,""))});raw="neck pain. "+tx.join(" ").replace(/([.;])\s+/g,"$1\n").split("\n").filter(x=>!/^\s*(?:no|not|without|unable)\b/i.test(x)).join(" ")}
+ const R=neckMuscle(raw);if(!R)return B;const L=B.L;const note=L.map(z=>String(z[0]||"")).join("\n");
  if(/sternocleidomastoid|\bSCM\b|trapezius|levator scapulae|splenius|suboccipital|scalene/i.test(note))return B;
  const line="Muscle most likely involved: "+(R.side?R.side+" ":"")+R.name+(R.why.length?" ("+R.why.join("; ")+")":"")+".";
  const A=mcSec(L,"ASSESSMENT");if(A)L.splice(A.e,0,[line,""]);else mcIns(L,"ASSESSMENT",line,"");
  B.audit=B.audit||[];B.audit.push({fix:true,m:"neck pain: muscle named from the site / movement you dictated ("+R.name+") — check it"})}catch(e){console.warn("p350",e)}return B}
 {const _a=auditApply;auditApply=function(B,raw){const R=_a(B,raw);try{r41Apply(R,raw)}catch(e){}return R}}
-try{const _p=qaiPrompt;qaiPrompt=function(raw,opt,draft){return _p.apply(this,arguments).replace("RULES\n",'RULES\n1i. Neck pain that is muscular: when the doctor dictates the SITE of the pain and / or the MOVEMENT or position that brings it on, add one line to the ASSESSMENT — "Muscle most likely involved: <side> <muscle> (<the clues he dictated>)." — chosen from: sternocleidomastoid (anterolateral neck; worse turning the face to the OPPOSITE side or on neck flexion); upper trapezius (posterior neck extending to the shoulder; worse on shoulder shrug or neck extension); levator scapulae (posterolateral neck near the upper medial scapula; worse turning to the SAME side or looking down toward the opposite armpit); splenius capitis / cervicis (posterior neck, sometimes to the occiput; worse on extension with same-side rotation); suboccipital muscles (base of the skull, upper posterior neck, cervicogenic headache); scalene muscles (lateral neck, sometimes toward the shoulder; worse on bending the neck to the same side or on deep inspiration). Name two muscles if the clues fit both. Use only clues he dictated — never write a resisted test as done unless he said it. No such line when there is no clue or when there is fever with neck stiffness, arm weakness or numbness, or a fracture.\n')}}catch(e){}
+try{const _p=qaiPrompt;qaiPrompt=function(raw,opt,draft){return _p.apply(this,arguments).replace("RULES\n",'RULES\n1i. Neck pain that is muscular: when the doctor dictates the SITE of the pain and / or the MOVEMENT or position that brings it on, add one line to the ASSESSMENT — "Muscle most likely involved: <side> <muscle> (<the clues he dictated>)." — chosen by the MOVEMENT that brings the pain on (the doctor\'s table, 4 Dec 2026): flexion against resistance = sternocleidomastoid (bilaterally); extension against resistance = upper trapezius, splenius; rotation to the OPPOSITE side = sternocleidomastoid; rotation to the SAME side = splenius; lateral flexion = scalenes, sternocleidomastoid, upper trapezius; shoulder shrug = upper trapezius; looking down toward the opposite armpit = levator scapulae. When a movement fits more than one muscle, use the SITE to choose (anterolateral neck = sternocleidomastoid; posterior neck extending to the shoulder = upper trapezius; posterolateral neck near the upper medial scapula = levator scapulae; posterior neck to the occiput = splenius capitis / cervicis; base of the skull with headache = suboccipital muscles; lateral neck = scalene muscles), and name all that still fit. Use only clues he dictated — never write a resisted test as done unless he said it. No such line when there is no clue or when there is fever with neck stiffness, arm weakness or numbness, or a fracture.\n')}}catch(e){}
+
+/* REGULAR NOTE (doctor, 4 Dec 2026: "add it in the regular note as well"): the "Neck injury / pain" complaint gets the site of the pain and the seven movements of his table as examination questions; the answers are read by r41Apply above and the muscle is written in the ASSESSMENT. */
+try{const N=CMAP.neck;if(N&&!N._nm){N._nm=1;N.exam=(N.exam||[]).concat([
+ ["nmAL","Site: anterolateral neck","Pain in the anterolateral neck","No pain in the anterolateral neck"],
+ ["nmPS","Site: posterior neck extending to the shoulder","Pain in the posterior neck extending to the shoulder","No posterior neck pain extending to the shoulder"],
+ ["nmPL","Site: posterolateral neck, near the upper medial scapula","Pain in the posterolateral neck near the upper medial scapula","No pain near the upper medial scapula"],
+ ["nmOC","Site: base of the skull / occiput","Pain at the base of the skull","No pain at the base of the skull"],
+ ["nmLA","Site: lateral neck","Pain in the lateral neck","No pain in the lateral neck"],
+ ["nmFx","Pain on FLEXION against resistance (SCM, bilaterally)","Pain on neck flexion against resistance","No pain on resisted neck flexion"],
+ ["nmEx","Pain on EXTENSION against resistance (trapezius, splenius)","Pain on neck extension against resistance","No pain on resisted neck extension"],
+ ["nmRO","Pain on ROTATION to the OPPOSITE side (SCM)","Pain on rotation of the head to the opposite side","No pain on rotation to the opposite side"],
+ ["nmRS","Pain on ROTATION to the SAME side (splenius)","Pain on rotation of the head to the same side","No pain on rotation to the same side"],
+ ["nmLF","Pain on LATERAL FLEXION (scalenes, SCM, upper trapezius)","Pain on lateral flexion of the neck","No pain on lateral flexion of the neck"],
+ ["nmSh","Pain on SHOULDER SHRUG against resistance (upper trapezius)","Pain on shoulder shrug against resistance","No pain on resisted shoulder shrug"],
+ ["nmAr","Pain on looking down toward the OPPOSITE ARMPIT (levator scapulae)","Pain on looking down toward the opposite armpit","No pain on looking down toward the opposite armpit"]])}}catch(e){console.warn("p350 form",e)}
+/* p351 — EVERY NOTE REACHES THE BOARD (doctor, 4 Dec 2026: "make sure that some notes are not saved in the board in the PC when I do it through the phone"). Finding: a quick note was put on the Board — and from there copied to the other device — only when "Save to board" was pressed, "save" was said, or the phone came back after 2 minutes. A note that was dictated and copied into Epic without saving never left the device (nothing reached the store from 1 to 4 Dec although notes were written).
+   Now the quick note is saved to the Board by itself when it is COPIED (any copy button) and before the box is CLEARED, if this dictation is not on the Board already (same dictation text = already saved, nothing is duplicated). The save is the same as pressing "Save to board". A cleared, never-copied note is saved as a draft with no Telegram / ntfy message. Can be switched off in the settings ("Save every note to the Board by itself"). */
+const ASV={on:(()=>{try{return localStorage.getItem("erAutoSave")!=="0"}catch(e){return true}})()};
+function asvSaved(){try{const had=String($("qnIn").value||"").trim();if(!had)return true;return qnLoad().some(x=>x.raw&&String(x.raw).trim()===had)}catch(e){return true}}
+function asvSave(quiet){try{if(!ASV.on)return false;if(typeof qnLast==="undefined"||!qnLast||!qnLast.B)return false;const had=String($("qnIn").value||"").trim();if(had.length<12)return false;if(asvSaved())return false;const b=$("qnSave");if(!b)return false;
+  if(quiet&&typeof TG!=="undefined"){const wa=TG.auto,wi=TG.autoAi;TG.auto=false;TG.autoAi=false;try{b.click()}finally{TG.auto=wa;TG.autoAi=wi}}else b.click();return true}catch(e){console.warn("p351",e);return false}}
+try{["qnCopy","qnCopyP","qnCopyEpic"].forEach(id=>{const b=$(id);if(b)b.addEventListener("click",()=>{setTimeout(()=>{asvSave(false)},700)})});
+ const c=$("qnClear");if(c)c.addEventListener("click",()=>{asvSave(true)},true);
+ const vs=document.querySelector(".qnVSet");if(vs){vs.insertAdjacentHTML("beforeend",`<label><input type="checkbox" id="erAutoSave"${ASV.on?" checked":""}> Save every note to the Board by itself when it is copied or cleared (so it reaches the other device)</label>`);const cb=$("erAutoSave");if(cb)cb.onchange=()=>{ASV.on=cb.checked;try{localStorage.setItem("erAutoSave",ASV.on?"1":"0")}catch(e){}}}}catch(e){console.warn("p351 init",e)}
 example();drawSymChips();drawSymRows();syncPro();patientUI();drawCC();renderCards();renderOut();
 </script>
