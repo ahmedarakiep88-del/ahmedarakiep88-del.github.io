@@ -8477,8 +8477,41 @@ $("qnCopyP").onclick=()=>{if(!qnLast)return notify("Type the shorthand first.");
 $("qnClear").onclick=()=>{$("qnIn").value="";$("qnImp").value="";qnImpMan=false;["qnNoIx","qnRef","qnOrtho","qnRfzT","qnRnT"].forEach(id=>{$(id).checked=false;delete $(id).dataset.man});["qnRfz","qnRn","qnRnWhy"].forEach(id=>$(id).value="");$("qnFuTxt").value="";$("qnPmh").value="";$("qnAlg").value="";qnRun()};
 /* ---------- board ---------- */
 const QNK="erNoteBoard";
-function qnLoad(){try{return JSON.parse(localStorage.getItem(QNK)||"[]")}catch(e){return []}}
-function qnStore(a){try{localStorage.setItem(QNK,JSON.stringify(a));return true}catch(e){notify("Could not save on this browser (storage blocked).");return false}}
+/* p355 (v328, 4 Dec 2026) — THE BOARD NO LONGER LIVES IN localStorage. Finding: the Board (every note with its coloured HTML, plus the notes pulled from the other device by Board sync) had grown to about 2.8 million characters; a phone browser allows about 2.5 million in localStorage. From about 30 Nov every save on the phone failed ("Could not save on this browser") — no phone note reached the Board or the store after that date. The Board is now kept in IndexedDB (hundreds of MB), with the page working from a copy in memory; localStorage keeps only the newest 40 notes as a safety copy (so the follow-up list, settings and send queue have room again). First run on a device: the existing Board is copied into IndexedDB, read back, and only then is the localStorage copy cut down. If IndexedDB is not available the old behaviour is kept. Nothing is renamed: same key "erNoteBoard". */
+const ERB={str:null,ready:false,ok:false,db:null,busy:false,dirty:false,pend:false,lsFail:false,warned:false,KEEP:40};
+function erbLs(){try{return localStorage.getItem(QNK)||"[]"}catch(e){return "[]"}}
+function erbT(x){return String((x&&(x.tu||x.t))||"")}
+function erbSlim(){try{const a=JSON.parse(ERB.str||"[]");const b=a.slice().sort((p,q)=>String((q&&q.t)||"").localeCompare(String((p&&p.t)||""))).slice(0,ERB.KEEP);const ids=new Set(b.map(x=>String(x.id)));let out=a.filter(x=>ids.has(String(x.id)));for(let n=0;n<4;n++){try{localStorage.setItem(QNK,JSON.stringify(out));ERB.lsFail=false;return true}catch(e){out=out.slice(0,Math.max(1,Math.floor(out.length/2)))}}}catch(e){}return false}
+/* two tabs / the home-screen app and the browser open together: each write reads the stored Board first and merges (ERB.base = the ids this tab last saw stored: an id missing here but in base was deleted here; an id stored but not in base was added by the other tab and is kept), then tells the other tabs to re-read. */
+function erbMerge(mine,theirs){const base=ERB.base;const T=new Map(theirs.map(x=>[String(x&&x.id),x])),M=new Map(mine.map(x=>[String(x&&x.id),x]));const out=[];let added=false;
+ mine.forEach(x=>{const id=String(x&&x.id),t=T.get(id);if(t){out.push(erbT(t)>erbT(x)?t:x)}else if(base&&base.has(id)){/* removed by the other tab */}else out.push(x)});
+ theirs.forEach(x=>{const id=String(x&&x.id);if(M.has(id))return;if(base&&base.has(id))return;/* deleted here */out.push(x);added=true});
+ if(added)out.sort((p,q)=>String((q&&q.t)||"").localeCompare(String((p&&p.t)||"")));return out}
+function erbPut(cb){try{if(!ERB.db){if(cb)cb(false);return}if(ERB.busy){ERB.dirty=true;if(cb)(ERB.cbs=ERB.cbs||[]).push(cb);return}ERB.busy=true;ERB.dirty=false;const tx=ERB.db.transaction("kv","readwrite");const os=tx.objectStore("kv");const g=os.get("board");let wrote=null;
+  g.onsuccess=()=>{try{let str=ERB.str;const cur=g.result;if(typeof cur==="string"&&cur.length>2&&cur!==str){try{const merged=erbMerge(JSON.parse(str||"[]"),JSON.parse(cur));const ms=JSON.stringify(merged);if(ms!==str){str=ms;ERB.str=ms;ERB.ext=true}}catch(e){}}wrote=str;os.put(str,"board")}catch(e){try{tx.abort()}catch(e2){}}};
+  tx.oncomplete=()=>{ERB.busy=false;try{ERB.base=new Set(JSON.parse(wrote||"[]").map(x=>String(x&&x.id)))}catch(e){}try{if(ERB.bc)ERB.bc.postMessage("board")}catch(e){}if(ERB.ext){ERB.ext=false;erbRedraw()}if(cb)cb(true);const q=ERB.cbs||[];ERB.cbs=[];q.forEach(f=>{try{f(true)}catch(e){}});if(ERB.dirty)erbPut()};
+  tx.onerror=tx.onabort=()=>{ERB.busy=false;if(!ERB.warned){ERB.warned=true;try{notify("Could not save the Board on this device (storage). Press Sync now, and tell Claude.")}catch(e){}}if(cb)cb(false)}}catch(e){ERB.busy=false;if(cb)cb(false)}}
+function erbRedraw(){try{if(typeof qnCount==="function")qnCount()}catch(e){}try{const bd=$("qnBoard");if(bd&&!bd.classList.contains("qnHide")&&typeof qnDrawBoard==="function")qnDrawBoard()}catch(e){}}
+function erbPull(){try{if(!ERB.ok||!ERB.db||ERB.busy||ERB.dirty)return;const g=ERB.db.transaction("kv","readonly").objectStore("kv").get("board");g.onsuccess=()=>{try{const cur=g.result;if(typeof cur!=="string"||cur===ERB.str||ERB.busy||ERB.dirty)return;ERB.str=cur;ERB.base=new Set(JSON.parse(cur||"[]").map(x=>String(x&&x.id)));erbRedraw()}catch(e){}}}catch(e){}}
+try{if(typeof BroadcastChannel!=="undefined"){ERB.bc=new BroadcastChannel("erBoard");ERB.bc.onmessage=()=>erbPull()}}catch(e){}
+try{document.addEventListener("visibilitychange",()=>{if(!document.hidden)erbPull()});window.addEventListener("focus",()=>erbPull())}catch(e){}
+function qnLoad(){try{if(ERB.str===null)ERB.str=erbLs();return JSON.parse(ERB.str||"[]")}catch(e){return []}}
+function qnStore(a){let s;try{s=JSON.stringify(a)}catch(e){try{notify("Could not save this note.")}catch(e2){}return false}
+ ERB.str=s;
+ if(ERB.ok){erbSlim();erbPut();return true}
+ if(!ERB.ready){ERB.pend=true;try{localStorage.setItem(QNK,s)}catch(e){ERB.lsFail=true}return true}
+ try{localStorage.setItem(QNK,s);return true}catch(e){notify("Could not save on this browser (storage blocked).");return false}}
+(function erbInit(){const done=()=>{ERB.ready=true;if(!ERB.ok&&ERB.lsFail){try{notify("Could not save on this browser (storage full).")}catch(e){}}};let rq;try{if(typeof indexedDB==="undefined"||!indexedDB)return done();rq=indexedDB.open("erBoardDB",1)}catch(e){return done()}
+ rq.onupgradeneeded=()=>{try{rq.result.createObjectStore("kv")}catch(e){}};rq.onerror=rq.onblocked=()=>done();
+ rq.onsuccess=()=>{try{ERB.db=rq.result;const g=ERB.db.transaction("kv","readonly").objectStore("kv").get("board");g.onerror=()=>done();
+   g.onsuccess=()=>{try{const mem=qnLoadRaw();const idb=g.result;let changed=false;
+     if(typeof idb==="string"&&idb.length>2){const I=JSON.parse(idb);if(Array.isArray(I)){const ids=new Set(I.map(x=>String(x&&x.id)));const M=new Map(mem.map(x=>[String(x&&x.id),x]));const extra=mem.filter(x=>x&&!ids.has(String(x.id)));const out=I.map(x=>{const m=M.get(String(x&&x.id));return (m&&erbT(m)>erbT(x))?m:x});const all=extra.concat(out);if(extra.length)all.sort((p,q)=>String((q&&q.t)||"").localeCompare(String((p&&p.t)||"")));const ns=JSON.stringify(all);changed=ns!==ERB.str;ERB.str=ns}}
+     try{ERB.base=(typeof idb==="string"&&idb.length>2)?new Set(JSON.parse(idb).map(x=>String(x&&x.id))):null}catch(e){ERB.base=null}ERB.ok=true;ERB.ready=true;ERB.pend=false;
+     erbPut(ok=>{if(ok){/* read back before the localStorage copy is cut down */try{const c=ERB.db.transaction("kv","readonly").objectStore("kv").get("board");c.onsuccess=()=>{if(typeof c.result==="string"&&c.result.length>=2)erbSlim()}}catch(e){}}else{ERB.ok=false}});
+     try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{})}catch(e){}
+     if(changed){try{if(typeof qnCount==="function")qnCount()}catch(e){}try{const bd=$("qnBoard");if(bd&&!bd.classList.contains("qnHide")&&typeof qnDrawBoard==="function")qnDrawBoard()}catch(e){}}
+    }catch(e){done()}}}catch(e){done()}}})();
+function qnLoadRaw(){try{if(ERB.str===null)ERB.str=erbLs();const a=JSON.parse(ERB.str||"[]");return Array.isArray(a)?a:[]}catch(e){return []}}
 function qnTitle(t){const l=t.split("\n").filter(Boolean);const a=l[0]||"Note",c=(l.find(x=>/^C\/O /.test(x))||l.find(x=>/^Impression:/.test(x))||"").replace(/^C\/O /,"").slice(0,70);return `${a.replace(/\.$/,"")}${c?" — "+c:""}`}
 function qnAdd(text,html,src){const a=qnLoad();a.unshift({id:Date.now()+"_"+Math.random().toString(36).slice(2,6),t:new Date().toISOString(),title:qnTitle(text),text,html,src,raw:src==="quick"?$("qnIn").value:""});if(qnStore(a)){notify("Saved to the board.");qnCount()}}
 function qnCount(){const n=qnLoad().length;$("qnCount").textContent=n?`(${n})`:""}
@@ -18579,7 +18612,7 @@ TG.autoAi=(()=>{try{return localStorage.getItem("erTgAutoAi")!=="0"}catch(e){ret
    if(!QAI.busy&&!QAI.B){qvStatus("<b>Claude could not write this note</b> ("+($("qaiStat")?$("qaiStat").textContent:"")+"). The draft was saved and sent; press <b>Rewrite now</b> to try again.");qnAdd(qnText(qnLast.B),qnHTML(qnLast.B,false),"quick");return}
    if(n>240){qvStatus("<b>Claude did not finish in 60 seconds;</b> the draft note was saved and sent.");qnAdd(qnText(qnLast.B),qnHTML(qnLast.B,false),"quick");return}setTimeout(tick,250)};setTimeout(tick,600)}}
 /* p198 — a visible version number and a Telegram status line, so what happened can be seen on the page */
-const ER_VERSION="v327";
+const ER_VERSION="v328";
 document.head.insertAdjacentHTML("beforeend",`<style>#erVer{position:fixed;right:8px;bottom:6px;font:600 .7rem var(--body);color:#999;z-index:5;pointer-events:none}#tgLast{font-size:.8rem;margin:4px 0;color:var(--muted,#666)}#tgLast.ok{color:#2e7d32}#tgLast.bad{color:#c62828}</style>`);
 document.body.insertAdjacentHTML("beforeend",`<div id="erVer">ER Doctor Note ${ER_VERSION}</div>`);
 {const row=$("tgNote")&&$("tgNote").parentElement;if(row)row.insertAdjacentHTML("afterend",`<div id="tgLast">Telegram: nothing sent yet in this session.</div>`)}
