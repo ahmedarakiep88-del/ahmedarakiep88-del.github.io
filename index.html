@@ -18612,7 +18612,7 @@ TG.autoAi=(()=>{try{return localStorage.getItem("erTgAutoAi")!=="0"}catch(e){ret
    if(!QAI.busy&&!QAI.B){qvStatus("<b>Claude could not write this note</b> ("+($("qaiStat")?$("qaiStat").textContent:"")+"). The draft was saved and sent; press <b>Rewrite now</b> to try again.");qnAdd(qnText(qnLast.B),qnHTML(qnLast.B,false),"quick");return}
    if(n>240){qvStatus("<b>Claude did not finish in 60 seconds;</b> the draft note was saved and sent.");qnAdd(qnText(qnLast.B),qnHTML(qnLast.B,false),"quick");return}setTimeout(tick,250)};setTimeout(tick,600)}}
 /* p198 — a visible version number and a Telegram status line, so what happened can be seen on the page */
-const ER_VERSION="v337";
+const ER_VERSION="v338";
 document.head.insertAdjacentHTML("beforeend",`<style>#erVer{position:fixed;right:8px;bottom:6px;font:600 .7rem var(--body);color:#999;z-index:5;pointer-events:none}#tgLast{font-size:.8rem;margin:4px 0;color:var(--muted,#666)}#tgLast.ok{color:#2e7d32}#tgLast.bad{color:#c62828}</style>`);
 document.body.insertAdjacentHTML("beforeend",`<div id="erVer">ER Doctor Note ${ER_VERSION}</div>`);
 {const row=$("tgNote")&&$("tgNote").parentElement;if(row)row.insertAdjacentHTML("afterend",`<div id="tgLast">Telegram: nothing sent yet in this session.</div>`)}
@@ -25060,5 +25060,11 @@ function hpApply(B,raw){try{if(!B||!B.L||B.addendum)return B;const L=B.L,o=Strin
  const nW=S.reduce((a,s)=>a+s.w.length,0),nM=S.reduce((a,s)=>a+s.miss.length,0);B.audit.push({m:"Hospital protocol section added at the end of the note ("+S.map(s=>s.title.toLowerCase()).join("; ")+")"+(nW?" — "+nW+" protocol check"+(nW>1?"s":""):"")+(nM?" — "+nM+" item"+(nM>1?"s":"")+" not found in the note":"")+"."});
  }catch(e){console.warn("p377",e)}return B}
 {const _a=auditApply;auditApply=function(B,raw){const R=_a(B,raw);try{hpApply(R,raw)}catch(e){}return R}}
+/* p379 (v338, doctor 25 Dec 2026): "For the part of no alarming signs should be in the examination part not the history part."
+   The "No alarming signs." line (plain or with ⚠) is written at the end of the EXAMINATION, never in the HISTORY. Last pass: moves the line p344 / Claude wrote in the HISTORY. */
+function r60Apply(B,raw){try{if(!B||!B.L||B.addendum)return B;const L=B.L;const H=mcSec(L,"HISTORY");if(!H)return B;const RE=/^\s*(?:⚠\s*)?No alarming signs\b[^\n]*$/i;const mv=[];for(let i=H.e-1;i>H.s;i--){const t=String(L[i][0]||"");if(RE.test(t)&&t.length<140){mv.unshift(L[i]);L.splice(i,1)}}
+ if(!mv.length)return B;const E=mcSec(L,"EXAMINATION");const has=E?L.slice(E.s+1,E.e).some(z=>RE.test(String(z[0]||""))):false;if(!has)mcIns(L,"EXAMINATION",mv[0][0],mv[0][1]||"neg")}catch(e){console.warn("p379",e)}return B}
+{const _a=auditApply;auditApply=function(B,raw){const R=_a(B,raw);try{r60Apply(R,raw)}catch(e){}return R}}
+try{const _p=qaiPrompt;qaiPrompt=function(raw,opt,draft){return _p.apply(this,arguments).replace("RULES\n",'RULES\n1x. PLACE OF THE ALARMING-SIGNS LINE (doctor, 25 Dec 2026): the line "No alarming signs." (or its ⚠ form) is written as the LAST line of the EXAMINATION, not in the HISTORY. Everything else in rule 1d stays the same.\n')}}catch(e){}
 example();drawSymChips();drawSymRows();syncPro();patientUI();drawCC();renderCards();renderOut();
 </script>
